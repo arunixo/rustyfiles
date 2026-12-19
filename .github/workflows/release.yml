@@ -10,9 +10,20 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Forks do not always receive push events, so a release can be started by
+  # hand: pick the tag to build and publish.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and release (e.g. v1.3.1)"
+        required: true
 
 permissions:
   contents: write
+
+env:
+  # The tag being released: the pushed tag, or the one chosen by hand above.
+  REF_NAME: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -52,6 +63,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
@@ -78,7 +91,7 @@ jobs:
       - name: Stage
         run: |
           set -eu
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${REF_NAME#v}"
           OUT="rustyfiles-${VERSION}-linux-${{ matrix.tar-arch }}"
           mkdir -p "$OUT"
           cp "target/${{ matrix.rust-target }}/release/rustyfiles" "$OUT/"
@@ -89,7 +102,7 @@ jobs:
       - name: Package .deb
         run: |
           set -eu
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${REF_NAME#v}"
           PKG="rustyfiles-${VERSION}-${{ matrix.deb-arch }}"
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/applications" \
                    "$PKG/usr/share/icons/hicolor/256x256/apps"
@@ -163,6 +176,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Download packages
         uses: actions/download-artifact@v4
@@ -179,11 +194,11 @@ jobs:
           ls -la packages/
           test -n "$(ls packages/*.deb 2>/dev/null)"
           test -n "$(ls packages/*.tar.gz 2>/dev/null)"
-          NOTES="Linux builds of rustyfiles ${GITHUB_REF_NAME#v}: .deb for Ubuntu, Debian, BackBox and friends, tar.gz for everything else. Built on Ubuntu 22.04 libraries (glibc 2.35) inside this repository's release workflow."
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
-              --title "rustyfiles ${GITHUB_REF_NAME#v}" --notes "$NOTES" --prerelease
+          NOTES="Linux builds of rustyfiles ${REF_NAME#v}: .deb for Ubuntu, Debian, BackBox and friends, tar.gz for everything else. Built on Ubuntu 22.04 libraries (glibc 2.35) inside this repository's release workflow."
+          if [[ "$REF_NAME" == *-* ]]; then
+            gh release create "$REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
+              --title "rustyfiles ${REF_NAME#v}" --notes "$NOTES" --prerelease
           else
-            gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
-              --title "rustyfiles ${GITHUB_REF_NAME#v}" --notes "$NOTES"
+            gh release create "$REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
+              --title "rustyfiles ${REF_NAME#v}" --notes "$NOTES"
           fi
