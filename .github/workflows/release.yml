@@ -54,6 +54,14 @@ jobs:
             libfreetype-dev libfontconfig1-dev libwayland-dev
           if [ "${{ matrix.arch }}" = "arm64" ]; then
             dpkg --add-architecture arm64
+            # The image's sources fetch arm64 indexes poorly (404s on some
+            # components); an explicit two-architecture list of main and
+            # universe covers every package this build needs.
+            printf '%s\n' \
+              'deb [arch=amd64,arm64] http://archive.ubuntu.com/ubuntu jammy main universe' \
+              'deb [arch=amd64,arm64] http://archive.ubuntu.com/ubuntu jammy-updates main universe' \
+              'deb [arch=amd64,arm64] http://security.ubuntu.com/ubuntu jammy-security main universe' \
+              > /etc/apt/sources.list
             apt-get update
             apt-get install -y --no-install-recommends \
               gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
@@ -146,7 +154,9 @@ jobs:
         run: |
           set -eu
           apt-get install -y --no-install-recommends \
-            xvfb libgl1-mesa-dri libglx-meson0 mesa-vulkan-drivers fonts-dejavu-core
+            xvfb libgl1-mesa-dri libglx-mesa0 fonts-dejavu-core
+          # software Vulkan if the name exists on this release; GL above is enough
+          apt-get install -y --no-install-recommends mesa-vulkan-drivers || true
           BIN="target/${{ matrix.rust-target }}/release/rustyfiles"
           if [ "${{ matrix.arch }}" = "amd64" ]; then
             timeout 15 xvfb-run -a "$BIN" >/tmp/smoke.log 2>&1 &
