@@ -58,9 +58,12 @@ jobs:
             # components); an explicit two-architecture list of main and
             # universe covers every package this build needs.
             printf '%s\n' \
-              'deb [arch=amd64,arm64] http://archive.ubuntu.com/ubuntu jammy main universe' \
-              'deb [arch=amd64,arm64] http://archive.ubuntu.com/ubuntu jammy-updates main universe' \
-              'deb [arch=amd64,arm64] http://security.ubuntu.com/ubuntu jammy-security main universe' \
+              'deb [arch=amd64] http://archive.ubuntu.com/ubuntu jammy main universe' \
+              'deb [arch=amd64] http://archive.ubuntu.com/ubuntu jammy-updates main universe' \
+              'deb [arch=amd64] http://security.ubuntu.com/ubuntu jammy-security main universe' \
+              'deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy main universe' \
+              'deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-updates main universe' \
+              'deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-security main universe' \
               > /etc/apt/sources.list
             apt-get update
             apt-get install -y --no-install-recommends \
