@@ -13,23 +13,28 @@ first month; here is what makes yours easy to take.
 
 ## Building
 
-You need [Rust](https://rustup.rs) (stable) and, on Windows, the Visual Studio Build Tools with the
-"Desktop development with C++" workload.
+You need [Rust](https://rustup.rs) (stable, 1.85 or newer). On Debian, Ubuntu or BackBox the
+system packages are:
+
+```
+sudo apt-get install build-essential pkg-config libxcb1-dev libxkbcommon-dev \
+  libxkbcommon-x11-dev libxkbregistry-dev libfreetype-dev libfontconfig1-dev libwayland-dev
+```
 
 ```
 cargo run --release -p rf-app --bin rustyfiles   # run it
-cargo test -p rf-app -p rf-win -p rf-core        # the main test suites
+cargo test -p rf-app -p rf-linux -p rf-core      # the main test suites
 ```
 
 Try your change in a copy that does not touch your own settings:
 
 ```
-$env:RUSTYFILES_CONFIG_DIR = "$env:TEMP\rf-test"; $env:RUSTYFILES_MULTI_INSTANCE = "1"
-cargo run -p rf-app --bin rustyfiles -- C:\some\folder
+RUSTYFILES_CONFIG_DIR="$HOME/rf-test" RUSTYFILES_MULTI_INSTANCE=1 \
+  cargo run -p rf-app --bin rustyfiles -- /some/folder
 ```
 
-The macOS app (`macos/`, `crates/rf-mac`) is built on a Mac only; it is not part of the Windows
-workspace.
+The Windows layer (`crates/rf-win`) and the macOS app (`macos/`, `crates/rf-mac`) belong to the
+upstream project; this fork builds the Linux workspace (`rf-app` with `rf-linux`).
 
 ## Pull requests
 
